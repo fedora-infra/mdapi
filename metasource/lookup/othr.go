@@ -36,7 +36,7 @@ var ReadOthr = func(vers *string, pack *models.PackUnit, repo *string) (models.O
 	}
 	defer base.Close()
 
-	sqlq = fmt.Sprintf(config.OBTAIN_CHANGELOGS)
+	sqlq = config.OBTAIN_CHANGELOGS
 
 	stmt, expt = base.Prepare(sqlq)
 	if expt != nil {
