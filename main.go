@@ -45,7 +45,7 @@ func main() {
 		}
 		expt = database.Parse(dtbsArgs)
 		if expt != nil {
-			slog.Log(context.Background(), slog.LevelError, expt.Error())
+			slog.Log(context.Background(), slog.LevelError, "Failed to parse the arguments of the 'database' subcommand")
 			os.Exit(1)
 		}
 		expt = option.Database()
@@ -63,7 +63,7 @@ func main() {
 		}
 		expt = dispense.Parse(dspnArgs)
 		if expt != nil {
-			slog.Log(context.Background(), slog.LevelError, expt.Error())
+			slog.Log(context.Background(), slog.LevelError, "Failed to parse the arguments of the 'dispense' subcommand")
 			os.Exit(1)
 		}
 		config.HOSTNAME, config.PROTOCOL, config.SERVNAME = *hostname, *protocol, *servname

@@ -44,7 +44,7 @@ var ReadSrce = func(vers *string, name *string) (models.PackUnit, string, error)
 		}
 		defer base.Close()
 
-		sqlq = fmt.Sprintf(config.OBTAIN_PACKAGE_BY_SOURCE)
+		sqlq = config.OBTAIN_PACKAGE_BY_SOURCE
 
 		stmt, expt = base.Prepare(sqlq)
 		if expt != nil {
