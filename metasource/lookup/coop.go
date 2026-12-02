@@ -37,7 +37,7 @@ var ReadCoop = func(vers *string, pack *models.PackUnit, repo *string) ([]string
 	}
 	defer base.Close()
 
-	sqlq = fmt.Sprintf(config.OBTAIN_CO_PACKAGE)
+	sqlq = config.OBTAIN_CO_PACKAGE
 
 	stmt, expt = base.Prepare(sqlq)
 	if expt != nil {

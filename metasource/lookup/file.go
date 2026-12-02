@@ -36,7 +36,7 @@ var ReadFile = func(vers *string, pack *models.PackUnit, repo *string) (models.F
 	}
 	defer base.Close()
 
-	sqlq = fmt.Sprintf(config.OBTAIN_FILEUNIT)
+	sqlq = config.OBTAIN_FILEUNIT
 
 	stmt, expt = base.Prepare(sqlq)
 	if expt != nil {
