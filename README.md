@@ -31,6 +31,90 @@ https://metasource.gridhead.net/
 
 ## Development
 
+### Codebase structure
+
+MetaSource has two subcommands: the `database` subcommand fetches repository
+metadata and builds SQLite databases; `dispense` serves queries against those
+databases. Both share the database directory configured by `-location`.
+
+#### Entry points and configuration
+
+| File | Responsibility |
+| --- | --- |
+| [main.go](main.go) | Parses command-line flags and dispatches to the selected subcommand. |
+| [option/database.go](metasource/option/database.go) | Calls the metadata download and database generation driver. |
+| [option/dispense.go](metasource/option/dispense.go) | Registers HTTP routes and middleware and starts the HTTP server. |
+| [config/base.go](metasource/config/base.go) | Defines repository URLs, database paths, SQL statements, server defaults and logging configuration. |
+
+#### Metadata ingestion
+
+The driver discovers repositories, reads their metadata manifests, downloads
+and extracts XML, verifies checksums, and hands the XML to the reader package.
+The reader generates primary, filelists and other SQLite databases. The driver
+moves the generated databases into the configured database directory.
+
+| File | Responsibility |
+| --- | --- |
+| [driver/main.go](metasource/driver/main.go) | Coordinates repository discovery, obsolete branch cleanup and processing. |
+| [driver/rsrc.go](metasource/driver/rsrc.go) | Retrieves release branches from Bodhi. |
+| [driver/popu.go](metasource/driver/popu.go) | Builds the list of source and binary repository metadata locations. |
+| [driver/meta.go](metasource/driver/meta.go) | Reads `repomd.xml` to locate primary, filelists and other XML metadata and their checksums. |
+| [driver/proc.go](metasource/driver/proc.go) | Coordinates each repository's download, extraction, verification, database generation and indexing. |
+| [driver/pull.go](metasource/driver/pull.go) | Downloads metadata archives. |
+| [driver/fish.go](metasource/driver/fish.go) | Extracts compressed metadata archives. |
+| [driver/hash.go](metasource/driver/hash.go) | Verifies the SHA-256 checksums of extracted metadata. |
+| [driver/cont.go](metasource/driver/cont.go) | Applies indexes to the generated primary database. |
+| [driver/util.go](metasource/driver/util.go) | Manages temporary directories, transfers generated databases and removes obsolete branch databases. |
+| [reader/plus.go](metasource/reader/plus.go) | Parses RPM metadata using createrepo_c and coordinates database writers. |
+| [reader/prmy.go](metasource/reader/prmy.go) | Writes package details and dependencies to the primary database. |
+| [reader/file.go](metasource/reader/file.go) | Writes file list metadata to the filelists database. |
+| [reader/othr.go](metasource/reader/othr.go) | Writes changelog metadata to the other database. |
+
+#### Queries and HTTP responses
+
+The `routes` package handles HTTP requests and calls `lookup` to read the
+local SQLite databases. For example, a request to `/{vers}/pkg/{name}`
+starts in `routes/prmy.go`, uses `lookup/prmy.go` to find the package and
+repository, then reads dependencies and co-packages to construct the JSON
+response.
+
+| File | Responsibility |
+| --- | --- |
+| [lookup/brch.go](metasource/lookup/brch.go) | Lists branches from local primary database filenames. |
+| [lookup/prmy.go](metasource/lookup/prmy.go) | Looks up binary package details in the primary databases. |
+| [lookup/srce.go](metasource/lookup/srce.go) | Looks up packages by source RPM. |
+| [lookup/file.go](metasource/lookup/file.go) | Retrieves a package's file lists. |
+| [lookup/othr.go](metasource/lookup/othr.go) | Retrieves a package's changelog entries. |
+| [lookup/plus.go](metasource/lookup/plus.go) | Retrieves dependency information for a package. |
+| [lookup/coop.go](metasource/lookup/coop.go) | Finds packages sharing the same source RPM. |
+| [lookup/rela.go](metasource/lookup/rela.go) | Finds packages matching a dependency relation. |
+| [routes/brch.go](metasource/routes/brch.go) | Handles the `/branches` endpoint. |
+| [routes/prmy.go](metasource/routes/prmy.go) | Handles package metadata requests. |
+| [routes/srce.go](metasource/routes/srce.go) | Handles package metadata requests by source RPM name. |
+| [routes/file.go](metasource/routes/file.go) | Handles package file list requests. |
+| [routes/othr.go](metasource/routes/othr.go) | Handles package changelog requests. |
+| [routes/rela.go](metasource/routes/rela.go) | Handles package relationship requests. |
+| [routes/home.go](metasource/routes/home.go) | Builds the homepage data, including available branches and database timestamps, and renders the HTML template. |
+| [routes/stat.go](metasource/routes/stat.go) | Serves embedded CSS, JavaScript, fonts and images from [routes/assets/](metasource/routes/assets/). |
+| [routes/shapes/home.html](metasource/routes/shapes/home.html) | Defines the homepage template. |
+
+#### Shared data models and tests
+
+| File | Responsibility |
+| --- | --- |
+| [models/dict.go](metasource/models/dict.go) | Defines the JSON package, dependency, file list and changelog response structures. |
+| [models/home.go](metasource/models/home.go) | Defines internal repository, metadata file and database query structures. |
+| [models/page.go](metasource/models/page.go) | Defines data passed to the homepage template. |
+| [models/rels.go](metasource/models/rels.go) | Defines the Bodhi release API response structures. |
+| [models/sxml.go](metasource/models/sxml.go) | Defines the XML structures for repository metadata manifests. |
+
+The [test/](test/) directory follows the implementation file names, such as
+[test/lookup_prmy_test.go](test/lookup_prmy_test.go) and
+[test/routes_prmy_test.go](test/routes_prmy_test.go). Shared test helpers live
+in [test/base.go](test/base.go), with sample XML and SQLite databases in
+[test/assets/](test/assets/). Run `make test` in the development environment
+to exercise the implementation and check coverage.
+
 ### Natively
 
 1.  Ensure the most recent version of `go`, `createrepo_c-devel` and `git` installed.
